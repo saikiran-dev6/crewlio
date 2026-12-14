@@ -1,0 +1,11 @@
+{
+  "name": "@crewlio/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Crewlio web is a static app; no build step required.')\"",
+    "typecheck": "node -c server.js"
+  }
+}

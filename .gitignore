@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+.expo-home/
+.logs/
+.env
+.env.*
+!.env.example
+dist/
+build/
+coverage/
+.turbo/
+.DS_Store
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+backend/uploads/
+apps/mobile/.expo/

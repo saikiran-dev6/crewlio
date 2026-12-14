@@ -1,0 +1,731 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  DEVELOPER
+  CLIENT
+  PARTNER
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum ProjectSource {
+  DEVELOPER_SIDE
+  PLATFORM_SIDE
+}
+
+enum ProjectStatus {
+  NEW
+  REQUIREMENT_COLLECTED
+  ASSIGNED_TO_DEVELOPER
+  TASKS_CREATED
+  IN_PROGRESS
+  UNDER_REVIEW
+  CLIENT_REVISION
+  COMPLETED
+  DELIVERED
+  PAYMENT_COMPLETED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  RELEASED
+  CANCELLED
+}
+
+enum TaskStatus {
+  ASSIGNED
+  IN_PROGRESS
+  SUBMITTED
+  NEEDS_CORRECTION
+  APPROVED
+  REJECTED
+  ADDED_TO_PORTFOLIO
+  REWARD_GIVEN
+}
+
+enum ReportStatus {
+  PENDING
+  SUBMITTED
+  REVIEWED
+}
+
+enum CouponStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  EXPIRED
+  REJECTED
+}
+
+enum RedemptionStatus {
+  AVAILABLE
+  GENERATED
+  REDEEMED
+  EXPIRED
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum BTechYear {
+  FIRST_YEAR
+  SECOND_YEAR
+  THIRD_YEAR
+  FOURTH_YEAR
+}
+
+enum LanguagePreference {
+  ENGLISH
+  TELUGU
+}
+
+enum NightClassStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+}
+
+model User {
+  id                String             @id @default(cuid())
+  fullName          String
+  email             String             @unique
+  phone             String?            @unique
+  passwordHash      String
+  role              UserRole
+  status            UserStatus         @default(PENDING)
+  preferredLanguage LanguagePreference @default(ENGLISH)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  studentProfile   StudentProfile?
+  developerProfile DeveloperProfile?
+  clientProfile    ClientProfile?
+  partnerProfile   PartnerProfile?
+  notifications    Notification[]
+  complaints       Complaint[]
+  aiLogs           AIRequestLog[]
+  refreshTokens    RefreshToken[]
+  adminAuditLogs   AdminAuditLog[]      @relation("AdminAuditActor")
+
+  @@index([role])
+  @@index([status])
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model StudentProfile {
+  id                  String      @id @default(cuid())
+  userId              String      @unique
+  collegeName         String
+  branch              String
+  btechYear           BTechYear
+  locationState       String
+  skillLevel          SkillLevel  @default(BEGINNER)
+  githubLink          String?
+  linkedInLink        String?
+  portfolioLink       String?
+  upiId               String?
+  learningProgress    Int         @default(0)
+  portfolioCompletion Int         @default(0)
+  mentorFeedback      String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills             StudentSkill[]
+  projects           Project[]             @relation("ProjectStudents")
+  attendances        Attendance[]
+  assignedTasks      ProjectTask[]         @relation("TaskStudent")
+  submissions        TaskSubmission[]
+  weeklyReports      StudentWeeklyReport[]
+  portfolio          Portfolio?
+  certificates       Certificate[]
+  pointsWallet       PointsWallet?
+  pointsTransactions PointsTransaction[]
+  coupons            StudentCoupon[]
+  redemptions        CouponRedemption[]
+
+  @@index([btechYear])
+  @@index([branch])
+}
+
+model DeveloperProfile {
+  id                    String     @id @default(cuid())
+  userId                String     @unique
+  brandName             String
+  instagramLink         String?
+  youtubeLink           String?
+  websiteLink           String?
+  whatsappContact       String?
+  services              String[]   @default([])
+  experienceYears       Int        @default(0)
+  portfolioLinks        String[]   @default([])
+  availableTeachingTime String?
+  mentorCapacity        Int        @default(10)
+  upiId                 String?
+  verificationStatus    UserStatus @default(PENDING)
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nightClasses  NightClass[]
+  projects      Project[]               @relation("ProjectDeveloper")
+  assignedTasks ProjectTask[]           @relation("TaskDeveloper")
+  reviews       TaskReview[]
+  weeklyReports DeveloperWeeklyReport[]
+  payments      Payment[]               @relation("PaymentDeveloper")
+}
+
+model ClientProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  businessName       String
+  ownerName          String?
+  contactPhone       String?
+  location           String?
+  requirementsNote   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects Project[] @relation("ProjectClient")
+  payments Payment[] @relation("PaymentClient")
+}
+
+model PartnerProfile {
+  id              String     @id @default(cuid())
+  userId          String     @unique
+  businessName    String
+  ownerName       String
+  location        String
+  category        String
+  offerDetails    String?
+  gstPlaceholder  String?
+  status          UserStatus @default(PENDING)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupons     Coupon[]
+  redemptions CouponRedemption[]
+}
+
+model Skill {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  category      String
+  description   String?
+  createdAt     DateTime       @default(now())
+  studentSkills StudentSkill[]
+}
+
+model StudentSkill {
+  id        String   @id @default(cuid())
+  studentId String
+  skillId   String
+  createdAt DateTime @default(now())
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  skill   Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, skillId])
+}
+
+model NightClass {
+  id            String           @id @default(cuid())
+  title         String
+  topic         String
+  developerId   String
+  date          DateTime
+  startTime     String
+  endTime       String
+  meetingLink   String
+  description   String?
+  recordingLink String?
+  status        NightClassStatus @default(SCHEDULED)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  developer   DeveloperProfile @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  attendances Attendance[]
+
+  @@index([developerId])
+  @@index([date])
+}
+
+model Attendance {
+  id           String    @id @default(cuid())
+  nightClassId String
+  studentId    String
+  attended     Boolean   @default(false)
+  joinedAt     DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  nightClass NightClass     @relation(fields: [nightClassId], references: [id], onDelete: Cascade)
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([nightClassId, studentId])
+}
+
+model Project {
+  id             String        @id @default(cuid())
+  title          String
+  clientName     String
+  clientContact  String
+  businessName   String
+  source         ProjectSource
+  serviceType    String
+  budget         Decimal       @db.Decimal(12, 2)
+  deadline       DateTime?
+  requirements   String
+  referenceLinks String[]      @default([])
+  developerId    String?
+  clientId       String?
+  status         ProjectStatus @default(NEW)
+  paymentStatus  PaymentStatus @default(UNPAID)
+  deliveryUrl    String?
+  acceptedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  developer       DeveloperProfile? @relation("ProjectDeveloper", fields: [developerId], references: [id], onDelete: SetNull)
+  client          ClientProfile?    @relation("ProjectClient", fields: [clientId], references: [id], onDelete: SetNull)
+  assignedStudents StudentProfile[] @relation("ProjectStudents")
+  tasks           ProjectTask[]
+  payments        Payment[]
+  events          ProjectEvent[]
+
+  @@index([source])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model ProjectEvent {
+  id        String   @id @default(cuid())
+  projectId String
+  actorId   String
+  type      String
+  message   String?
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+}
+
+model ProjectTask {
+  id                  String     @id @default(cuid())
+  title               String
+  description         String
+  projectId           String
+  assignedStudentId   String
+  assignedDeveloperId String
+  skillType           String
+  deadline            DateTime?
+  pointsReward        Int        @default(0)
+  cashRewardAmount    Decimal    @default(0) @db.Decimal(12, 2)
+  status              TaskStatus @default(ASSIGNED)
+  submissionLink      String?
+  submissionNotes     String?
+  reviewFeedback      String?
+  isPortfolioEligible Boolean    @default(false)
+  approvalDate        DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  project           Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedStudent   StudentProfile    @relation("TaskStudent", fields: [assignedStudentId], references: [id], onDelete: Cascade)
+  assignedDeveloper DeveloperProfile  @relation("TaskDeveloper", fields: [assignedDeveloperId], references: [id], onDelete: Cascade)
+  submissions       TaskSubmission[]
+  reviews           TaskReview[]
+  portfolioItem     PortfolioItem?
+
+  @@index([projectId])
+  @@index([assignedStudentId])
+  @@index([assignedDeveloperId])
+  @@index([status])
+}
+
+model TaskSubmission {
+  id             String   @id @default(cuid())
+  taskId         String
+  studentId      String
+  submissionLink String
+  fileUrl        String?
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  task    ProjectTask    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model TaskReview {
+  id                String     @id @default(cuid())
+  taskId            String
+  developerId       String
+  status            TaskStatus
+  feedback          String
+  pointsAwarded     Int        @default(0)
+  cashAwarded       Decimal    @default(0) @db.Decimal(12, 2)
+  portfolioEligible Boolean    @default(false)
+  createdAt         DateTime   @default(now())
+
+  task      ProjectTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  developer DeveloperProfile @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model StudentWeeklyReport {
+  id               String       @id @default(cuid())
+  studentId        String
+  weekStartDate    DateTime
+  weekEndDate      DateTime
+  learned          String
+  assignedTask     String
+  completedTask    String
+  problems         String
+  hoursWorked      Decimal      @default(0) @db.Decimal(5, 2)
+  portfolioUpdated Boolean      @default(false)
+  proofLink        String?
+  nextWeekGoal     String
+  aiSummary        String?
+  developerFeedback String?
+  status           ReportStatus @default(SUBMITTED)
+  createdAt        DateTime     @default(now())
+  reviewedAt       DateTime?
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([weekStartDate, weekEndDate])
+}
+
+model DeveloperWeeklyReport {
+  id                         String       @id @default(cuid())
+  developerId                String
+  weekStartDate              DateTime
+  weekEndDate                DateTime
+  topicsTaught               String
+  studentsAttended           Int          @default(0)
+  tasksAssigned              Int          @default(0)
+  tasksCompleted             Int          @default(0)
+  bestPerformingStudents     String[]     @default([])
+  studentsNeedingImprovement String[]     @default([])
+  clientProjectProgress      String
+  nextWeekTeachingPlan       String
+  aiSummary                  String?
+  adminRemarks               String?
+  status                     ReportStatus @default(SUBMITTED)
+  createdAt                  DateTime     @default(now())
+  reviewedAt                 DateTime?
+
+  developer DeveloperProfile @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@index([weekStartDate, weekEndDate])
+}
+
+model Portfolio {
+  id                   String    @id @default(cuid())
+  studentId            String    @unique
+  aboutMe              String?
+  collegeDetails       String?
+  btechYear            BTechYear?
+  branch               String?
+  githubLink           String?
+  linkedInLink         String?
+  resumeUrl            String?
+  mentorFeedback       String?
+  completionPercentage Int       @default(0)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  items        PortfolioItem[]
+  certificates Certificate[]
+}
+
+model PortfolioItem {
+  id            String   @id @default(cuid())
+  portfolioId   String
+  taskId        String?  @unique
+  title         String
+  description   String
+  itemType      String
+  projectName   String?
+  skillTags     String[] @default([])
+  verifiedBadge Boolean  @default(false)
+  proofLink     String?
+  createdAt     DateTime @default(now())
+
+  portfolio Portfolio    @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  task      ProjectTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+}
+
+model Certificate {
+  id              String   @id @default(cuid())
+  studentId       String
+  portfolioId     String?
+  title           String
+  issuer          String
+  issuedAt        DateTime
+  fileUrl         String?
+  verificationUrl String?
+  createdAt       DateTime @default(now())
+
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  portfolio Portfolio?     @relation(fields: [portfolioId], references: [id], onDelete: SetNull)
+}
+
+model PointsWallet {
+  id             String   @id @default(cuid())
+  studentId      String   @unique
+  currentBalance Int      @default(0)
+  totalEarned    Int      @default(0)
+  totalRedeemed  Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student      StudentProfile      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  transactions PointsTransaction[]
+}
+
+model PointsTransaction {
+  id          String   @id @default(cuid())
+  walletId    String
+  studentId   String?
+  type        String
+  points      Int
+  reason      String
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  wallet  PointsWallet    @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  student StudentProfile? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+}
+
+model Coupon {
+  id                String       @id @default(cuid())
+  title             String
+  partnerId         String
+  category          String
+  discountType      String
+  discountValue     Decimal      @db.Decimal(8, 2)
+  minBillAmount     Decimal      @default(0) @db.Decimal(8, 2)
+  requiredPoints    Int
+  expiryDate        DateTime
+  usageLimit        Int          @default(100)
+  redeemedCount     Int          @default(0)
+  status            CouponStatus @default(PENDING)
+  redemptionCode    String?
+  qrCodePlaceholder String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  partner        PartnerProfile     @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  studentCoupons StudentCoupon[]
+  redemptions    CouponRedemption[]
+
+  @@index([status])
+  @@index([category])
+}
+
+model StudentCoupon {
+  id          String           @id @default(cuid())
+  studentId   String
+  couponId    String
+  code        String           @unique
+  status      RedemptionStatus @default(AVAILABLE)
+  redeemedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime         @default(now())
+
+  student    StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  coupon     Coupon            @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  redemption CouponRedemption?
+
+  @@index([studentId])
+  @@index([couponId])
+}
+
+model CouponRedemption {
+  id              String   @id @default(cuid())
+  studentCouponId String   @unique
+  couponId        String
+  studentId       String
+  partnerId       String
+  code            String
+  verifiedBy      String?
+  billAmount      Decimal? @db.Decimal(8, 2)
+  pointsSpent     Int
+  notes           String?
+  redeemedAt      DateTime @default(now())
+
+  studentCoupon StudentCoupon @relation(fields: [studentCouponId], references: [id], onDelete: Cascade)
+  coupon        Coupon        @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  partner       PartnerProfile @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                  String        @id @default(cuid())
+  projectId           String
+  clientId            String?
+  developerId         String?
+  totalAmount         Decimal       @db.Decimal(12, 2)
+  developerShare      Decimal       @db.Decimal(12, 2)
+  studentCashShare    Decimal       @db.Decimal(12, 2)
+  rewardPoolAmount    Decimal       @db.Decimal(12, 2)
+  platformCommission  Decimal       @db.Decimal(12, 2)
+  paymentStatus       PaymentStatus @default(UNPAID)
+  releaseStatus       PaymentStatus @default(UNPAID)
+  paymentDate         DateTime      @default(now())
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  client     ClientProfile?    @relation("PaymentClient", fields: [clientId], references: [id], onDelete: SetNull)
+  developer  DeveloperProfile? @relation("PaymentDeveloper", fields: [developerId], references: [id], onDelete: SetNull)
+  commission Commission?
+  releases   PaymentRelease[]
+
+  @@index([paymentStatus])
+  @@index([releaseStatus])
+}
+
+model PaymentRelease {
+  id          String   @id @default(cuid())
+  paymentId   String
+  taskId      String?
+  studentId   String?
+  amount      Decimal  @db.Decimal(12, 2)
+  releaseType String
+  releasedBy  String?
+  createdAt   DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([studentId])
+}
+
+model Commission {
+  id        String   @id @default(cuid())
+  paymentId String   @unique
+  amount    Decimal  @db.Decimal(12, 2)
+  rate      Decimal  @db.Decimal(5, 2)
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model FileUpload {
+  id           String   @id @default(cuid())
+  userId       String?
+  originalName String
+  storedName   String
+  mimeType     String
+  sizeBytes    Int
+  localPath    String
+  publicUrl    String
+  purpose      String
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([purpose])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  actor User? @relation("AdminAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entity, entityId])
+}
+
+model Complaint {
+  id           String          @id @default(cuid())
+  userId       String?
+  subject      String
+  description  String
+  status       ComplaintStatus @default(OPEN)
+  adminRemarks String?
+  createdAt    DateTime        @default(now())
+  resolvedAt   DateTime?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model AIRequestLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  feature   String
+  prompt    String
+  response  String
+  provider  String
+  usedMock  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}

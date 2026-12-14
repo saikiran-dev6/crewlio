@@ -1,0 +1,21 @@
+{
+  "name": "crewlio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crewlio monorepo: Learn. Work. Earn. Enjoy.",
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "dev:backend": "pnpm --filter @crewlio/backend dev",
+    "dev:web": "pnpm --filter @crewlio/web dev",
+    "dev:mobile": "pnpm --filter @crewlio/mobile start",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "db:generate": "pnpm --filter @crewlio/backend prisma:generate",
+    "db:migrate": "pnpm --filter @crewlio/backend prisma:migrate",
+    "db:seed": "pnpm --filter @crewlio/backend prisma:seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

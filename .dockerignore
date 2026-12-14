@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+.agents
+.codex
+.aws
+.logs
+**/node_modules
+**/dist
+**/uploads
+**/.expo
