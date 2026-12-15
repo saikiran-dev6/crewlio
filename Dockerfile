@@ -19,4 +19,5 @@ ENV NODE_ENV=production WEB_ROOT=/srv/crewlio/apps/web UPLOAD_DIR=/var/lib/crewl
 USER node
 EXPOSE 4000
 WORKDIR /srv/crewlio/backend
+CMD ["/bin/sh", "-c", "node node_modules/prisma/build/index.js migrate deploy --schema prisma/schema.prisma && exec node dist/src/server.js"]
 CMD ["node", "dist/src/server.js"]
