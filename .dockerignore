@@ -7,5 +7,5 @@
 .logs
 **/node_modules
 **/dist
-**/uploads
+/uploads
 **/.expo
